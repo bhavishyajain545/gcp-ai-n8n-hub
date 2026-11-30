@@ -1,0 +1,166 @@
+{
+ "id": "hubWfInbox000001",
+ "name": "Support inbox page",
+ "nodes": [
+  {
+   "parameters": {
+    "path": "inbox",
+    "httpMethod": "GET",
+    "responseMode": "responseNode",
+    "options": {}
+   },
+   "id": "d81e7291-79a1-5be2-995b-aab1b7b1e6cd",
+   "name": "GET /webhook/inbox",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2.2,
+   "position": [
+    0,
+    0
+   ],
+   "webhookId": "hub-inbox"
+  },
+  {
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "SELECT * FROM hub.tickets ORDER BY created_at DESC LIMIT 30",
+    "options": {}
+   },
+   "id": "02b5c609-c007-5e02-a4da-1fe5955d6077",
+   "name": "Tickets",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.8,
+   "position": [
+    220,
+    0
+   ],
+   "credentials": {
+    "postgres": {
+     "id": "hubCredPgHub0001",
+     "name": "hub database"
+    }
+   },
+   "alwaysOutputData": true
+  },
+  {
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "SELECT body, created_at FROM hub.digests ORDER BY created_at DESC LIMIT 1",
+    "options": {}
+   },
+   "id": "5920503e-003d-5734-9d2c-548c8ce7ba61",
+   "name": "Latest digest",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.8,
+   "position": [
+    440,
+    0
+   ],
+   "credentials": {
+    "postgres": {
+     "id": "hubCredPgHub0001",
+     "name": "hub database"
+    }
+   },
+   "alwaysOutputData": true,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "jsCode": "const t = $('Tickets').all().map(i => i.json).filter(r => r.ticket_id);\nconst d = $('Latest digest').first()?.json || {};\nconst esc = s => String(s ?? '').replace(/[&<>\"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c]));\nconst pill = s => `<span class=\"p ${esc(s)}\">${esc(s).replace('_',' ')}</span>`;\nconst rows = t.map(r => `<tr><td><b>${esc(r.ticket_id)}</b><div class=\"m\">${esc(new Date(r.created_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}))}</div></td>\n<td>${esc(r.name)}<div class=\"m\">order #${esc(r.order_id)}</div></td><td>${esc(r.category||'')}<div class=\"m\">${esc(r.urgency||'')}</div></td>\n<td class=\"w\">${esc(r.summary || r.message).slice(0,180)}</td><td>${pill(r.status)}</td>\n<td>${r.status==='awaiting_approval' && r.approve_url ? `<a class=\"b\" href=\"${esc(r.approve_url)}\">Review &amp; approve</a>` : esc(r.decided_at ? new Date(r.decided_at).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata'}) : '')}</td></tr>`).join('');\nconst html = `<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Support inbox</title>\n<style>body{margin:0;font:14px/1.45 ui-sans-serif,system-ui,Segoe UI,sans-serif;background:#0b1020;color:#e8ecf5}header{padding:14px 22px;border-bottom:1px solid #223055;background:#0e1529;display:flex;gap:12px;align-items:baseline}\nheader b{font-size:17px}.m{color:#8b97b8;font-size:12px}main{max-width:1200px;margin:0 auto;padding:18px 22px}table{width:100%;border-collapse:collapse;background:#121a2f;border:1px solid #223055;border-radius:12px;overflow:hidden}\nth,td{padding:9px 12px;border-bottom:1px solid #223055;text-align:left;vertical-align:top}th{color:#8b97b8;font-weight:500;font-size:12px;text-transform:uppercase;letter-spacing:.5px}.w{max-width:380px;color:#c9d6ff}\n.p{display:inline-block;padding:1px 9px;border-radius:999px;border:1px solid #223055;font-size:12px}.awaiting_approval{color:#f5b942;border-color:#f5b94266}.sent{color:#36c38c;border-color:#36c38c66}.rejected{color:#ff6b6b;border-color:#ff6b6b66}.triage{color:#6aa6ff}\na.b{display:inline-block;padding:6px 12px;border-radius:8px;background:#2f6fe4;color:#fff;text-decoration:none;font-weight:600;font-size:13px}h2{font-size:12px;color:#8b97b8;text-transform:uppercase;letter-spacing:.6px;margin:24px 0 8px}\npre{white-space:pre-wrap;background:#121a2f;border:1px solid #223055;border-radius:12px;padding:12px 14px;color:#c9d6ff;font:13px/1.5 ui-sans-serif,system-ui}</style></head><body>\n<header><b>Support inbox</b><span class=\"m\">n8n hub · every reply drafted by the agent, sent only after a person approves · ${t.filter(r=>r.status==='awaiting_approval').length} waiting</span></header><main>\n<table><tr><th>ticket</th><th>customer</th><th>class</th><th>summary</th><th>status</th><th></th></tr>${rows || '<tr><td colspan=6 class=\"m\">no tickets yet: open /form/support</td></tr>'}</table>\n<h2>ops digest · ${esc(d.created_at ? new Date(d.created_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}) : 'not run yet')}</h2><pre>${esc(d.body || 'The scheduled ops digest has not run yet.')}</pre></main></body></html>`;\nreturn [{ json: { html } }];",
+    "mode": "runOnceForAllItems"
+   },
+   "id": "d7b2db76-d32f-54f0-aecc-e395b9522148",
+   "name": "Render page",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    660,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "respondWith": "text",
+    "responseBody": "={{ $json.html }}",
+    "options": {
+     "responseHeaders": {
+      "entries": [
+       {
+        "name": "content-type",
+        "value": "text/html; charset=utf-8"
+       },
+       {
+        "name": "cache-control",
+        "value": "no-store"
+       }
+      ]
+     }
+    }
+   },
+   "id": "6d7cd1e9-8c59-5e18-9fc4-05c489965a39",
+   "name": "Respond",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.5,
+   "position": [
+    880,
+    0
+   ]
+  }
+ ],
+ "connections": {
+  "GET /webhook/inbox": {
+   "main": [
+    [
+     {
+      "node": "Tickets",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Tickets": {
+   "main": [
+    [
+     {
+      "node": "Latest digest",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Latest digest": {
+   "main": [
+    [
+     {
+      "node": "Render page",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Render page": {
+   "main": [
+    [
+     {
+      "node": "Respond",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "active": false,
+ "settings": {
+  "executionOrder": "v1",
+  "saveManualExecutions": true,
+  "callerPolicy": "workflowsFromSameOwner"
+ },
+ "pinData": {},
+ "meta": {
+  "templateCredsSetupCompleted": true
+ }
+}

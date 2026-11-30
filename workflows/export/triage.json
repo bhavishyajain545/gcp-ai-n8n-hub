@@ -1,0 +1,563 @@
+{
+ "id": "hubWfTriage00001",
+ "name": "Support triage (human in the loop)",
+ "nodes": [
+  {
+   "parameters": {
+    "content": "## Support triage (human in the loop)\nForm → **classify with model `auto`** (the semantic router picks the tier) → **agent with MCP tools** (order lookup through the MCP gateway as `service-account-n8n`, read-only) → re-identify inside n8n → **a human approves** in an n8n form → sent.\n\nEvery model call: Keycloak JWT → Presidio + NeMo → budget → Vertex AI. The model never sees the customer's name, e-mail or phone.",
+    "width": 520,
+    "height": 230,
+    "color": 5
+   },
+   "id": "b7b3f70c-569b-587f-8f72-722b80cb95fc",
+   "name": "About",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -220,
+    -260
+   ]
+  },
+  {
+   "parameters": {
+    "formTitle": "Contact support",
+    "formDescription": "Tell us what went wrong with your order. We usually answer within a few hours.",
+    "formFields": {
+     "values": [
+      {
+       "fieldLabel": "Your name",
+       "fieldName": "Your name",
+       "requiredField": true
+      },
+      {
+       "fieldLabel": "Email",
+       "fieldName": "Email",
+       "fieldType": "email",
+       "requiredField": true
+      },
+      {
+       "fieldLabel": "Phone (optional)",
+       "fieldName": "Phone (optional)"
+      },
+      {
+       "fieldLabel": "Order number",
+       "fieldName": "Order number",
+       "fieldType": "number",
+       "requiredField": true
+      },
+      {
+       "fieldLabel": "How can we help?",
+       "fieldName": "How can we help?",
+       "fieldType": "textarea",
+       "requiredField": true
+      }
+     ]
+    },
+    "responseMode": "onReceived",
+    "options": {
+     "path": "support",
+     "buttonLabel": "Send to support",
+     "appendAttribution": false,
+     "respondWithOptions": {
+      "values": {
+       "respondWith": "text",
+       "formSubmittedText": "Thanks, your ticket is in. A person reviews every reply before it is sent."
+      }
+     }
+    }
+   },
+   "id": "1eba43f8-4f6d-5aaa-8f71-31c7a3734d6f",
+   "name": "Customer form",
+   "type": "n8n-nodes-base.formTrigger",
+   "typeVersion": 2.5,
+   "position": [
+    0,
+    0
+   ],
+   "webhookId": "hub-support-form"
+  },
+  {
+   "parameters": {
+    "jsCode": "const f = $json;\nconst id = 'T-' + Date.now().toString(36).toUpperCase();\nreturn [{ json: {\n  ticket_id: id,\n  name: f['Your name'], email: f['Email'], phone: f['Phone (optional)'] || '',\n  order_id: Number(f['Order number']) || null,\n  message: f['How can we help?'],\n} }];"
+   },
+   "id": "73e80d08-c8a0-55b7-863b-ddd9fb9b1717",
+   "name": "Ticket",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    220,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "INSERT INTO hub.tickets (ticket_id, name, email, order_id, message, status) VALUES ($1, $2, $3, $4, $5, 'triage') RETURNING ticket_id",
+    "options": {
+     "queryReplacement": "={{ [$json.ticket_id, $json.name, $json.email, $json.order_id, $json.message] }}"
+    }
+   },
+   "id": "b1ef0473-f8ef-5d6c-ac1b-623054808a41",
+   "name": "Save ticket",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.8,
+   "position": [
+    440,
+    0
+   ],
+   "credentials": {
+    "postgres": {
+     "id": "hubCredPgHub0001",
+     "name": "hub database"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "promptType": "define",
+    "text": "=Classify this customer support message.\ncategory: one of refund, delivery, damaged, account, other.\nurgency: low, normal or high (high = angry, repeated, or money stuck for more than a week).\nMessage (personal data already masked):\n{{ $('Mask personal data').item.json.messages[0].content }}",
+    "hasOutputParser": true
+   },
+   "id": "f9a1fb60-6989-5957-9b8c-759bfdc43333",
+   "name": "Classify (model auto)",
+   "type": "@n8n/n8n-nodes-langchain.chainLlm",
+   "typeVersion": 1.9,
+   "position": [
+    880,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "model": {
+     "__rl": true,
+     "mode": "id",
+     "value": "auto"
+    },
+    "responsesApiEnabled": false,
+    "options": {
+     "temperature": 0,
+     "timeout": 120000,
+     "maxRetries": 1
+    }
+   },
+   "id": "309c3c97-924c-5588-b3ff-57b17b80ca70",
+   "name": "LLM door · auto",
+   "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+   "typeVersion": 1.3,
+   "position": [
+    820,
+    220
+   ],
+   "credentials": {
+    "openAiApi": {
+     "id": "hubCredLlmDoor01",
+     "name": "LLM door (platform-auth sidecar)"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "schemaType": "fromJson",
+    "jsonSchemaExample": "{\n  \"category\": \"refund\",\n  \"urgency\": \"normal\"\n}"
+   },
+   "id": "a7129cca-ab09-5675-9cb2-6867edf32d22",
+   "name": "Category schema",
+   "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+   "typeVersion": 1.3,
+   "position": [
+    980,
+    220
+   ]
+  },
+  {
+   "parameters": {
+    "promptType": "define",
+    "text": "=Ticket {{ $('Ticket').item.json.ticket_id }} · category {{ $json.output.category }} · urgency {{ $json.output.urgency }}\nOrder id: {{ $('Ticket').item.json.order_id }}\nCustomer message (personal data already masked):\n{{ $('Mask personal data').item.json.messages[0].content }}",
+    "hasOutputParser": true,
+    "options": {
+     "systemMessage": "You are the support desk assistant of a small online shop. You draft replies; a human approves them.\nCall exactly ONE tool per step and wait for its result before the next call.\nFacts come only from the operations database through your tool. Look the order up with exactly one read-only query: SELECT id, amount, status, placed_at AS order_date FROM orders WHERE id = <order id>. Never query customers (you do not need personal data). Personal data in the message arrives masked as <PERSON>, <EMAIL_ADDRESS>, <IN_PHONE>: keep the placeholders exactly as they are and address the customer as <PERSON>.\nReply in the customer's language, 80-140 words, concrete: order status, amount, what happens next. Never promise a refund the data does not support (status returned or delivered more than 30 days ago = escalate).",
+     "maxIterations": 6,
+     "enableStreaming": false
+    }
+   },
+   "id": "89950fb1-a827-50f0-9b92-3bfd6f352598",
+   "name": "Triage agent",
+   "type": "@n8n/n8n-nodes-langchain.agent",
+   "typeVersion": 3.1,
+   "position": [
+    1220,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "model": {
+     "__rl": true,
+     "mode": "id",
+     "value": "gemini-3.5-flash"
+    },
+    "responsesApiEnabled": false,
+    "options": {
+     "temperature": 0.2,
+     "timeout": 120000,
+     "maxRetries": 1
+    }
+   },
+   "id": "c65d4dac-fcf8-57d3-bcb9-18ca508af913",
+   "name": "LLM door · gemini-3.5-flash",
+   "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+   "typeVersion": 1.3,
+   "position": [
+    1120,
+    220
+   ],
+   "credentials": {
+    "openAiApi": {
+     "id": "hubCredLlmDoor01",
+     "name": "LLM door (platform-auth sidecar)"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "endpointUrl": "http://127.0.0.1:8099/mcp",
+    "serverTransport": "httpStreamable",
+    "authentication": "none",
+    "include": "selected",
+    "includeTools": [
+     "ops-db_query_readonly"
+    ],
+    "options": {
+     "timeout": 60000
+    }
+   },
+   "id": "7a9f1ce6-acb6-5283-8418-2a62f6868978",
+   "name": "MCP gateway · ops-db (read)",
+   "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+   "typeVersion": 1.4,
+   "position": [
+    1280,
+    220
+   ]
+  },
+  {
+   "parameters": {
+    "schemaType": "fromJson",
+    "jsonSchemaExample": "{\n  \"order_status\": \"shipped\",\n  \"summary\": \"one line for the agent\",\n  \"reply\": \"Hi <PERSON>, ...\"\n}"
+   },
+   "id": "b84bf7d8-5534-5252-85bc-5857b51c1319",
+   "name": "Reply schema",
+   "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+   "typeVersion": 1.3,
+   "position": [
+    1440,
+    220
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "// The model only ever saw placeholders. Put the real values back here, inside n8n, for the human reviewer.\nconst t = $('Ticket').first().json;\nconst a = $('Triage agent').first().json.output;\nconst c = $('Classify (model auto)').first().json.output;\nconst fill = s => String(s || '')\n  .replaceAll('<PERSON>', t.name.split(' ')[0])\n  .replaceAll('<EMAIL_ADDRESS>', t.email)\n  .replaceAll('<IN_PHONE>', t.phone || 'our support line')\n  .replaceAll('<PHONE_NUMBER>', t.phone || 'our support line');\nreturn [{ json: {\n  ticket_id: t.ticket_id, name: t.name, email: t.email, order_id: t.order_id,\n  category: c.category, urgency: c.urgency,\n  order_status: a.order_status || '', summary: a.summary || '',\n  draft: fill(a.reply), model_saw: a.reply,\n  approve_url: $execution.resumeFormUrl,\n} }];"
+   },
+   "id": "b54026c1-d2d9-5062-9c26-5b2dfc81dfef",
+   "name": "Re-identify (in n8n)",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1540,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "UPDATE hub.tickets SET status='awaiting_approval', category=$2, urgency=$3, order_status=$4, summary=$5, draft=$6, model_saw=$7, approve_url=$8, updated_at=now() WHERE ticket_id=$1",
+    "options": {
+     "queryReplacement": "={{ [$json.ticket_id, $json.category, $json.urgency, $json.order_status, $json.summary, $json.draft, $json.model_saw, $json.approve_url] }}"
+    }
+   },
+   "id": "6f74eafd-2ed5-5c85-9fa9-ded95d7369d4",
+   "name": "Queue for review",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.8,
+   "position": [
+    1760,
+    0
+   ],
+   "credentials": {
+    "postgres": {
+     "id": "hubCredPgHub0001",
+     "name": "hub database"
+    }
+   },
+   "alwaysOutputData": true
+  },
+  {
+   "parameters": {
+    "resume": "form",
+    "formTitle": "={{ 'Review reply · ' + $('Re-identify (in n8n)').item.json.ticket_id }}",
+    "formDescription": "={{ 'Order #' + $('Re-identify (in n8n)').item.json.order_id + ' · ' + $('Re-identify (in n8n)').item.json.category + ' / ' + $('Re-identify (in n8n)').item.json.urgency + '\\n' + $('Re-identify (in n8n)').item.json.summary }}",
+    "formFields": {
+     "values": [
+      {
+       "fieldLabel": "Reply to send",
+       "fieldName": "reply",
+       "fieldType": "textarea",
+       "requiredField": true,
+       "defaultValue": "={{ $('Re-identify (in n8n)').item.json.draft }}"
+      },
+      {
+       "fieldLabel": "Decision",
+       "fieldName": "decision",
+       "fieldType": "dropdown",
+       "requiredField": true,
+       "fieldOptions": {
+        "values": [
+         {
+          "option": "Send"
+         },
+         {
+          "option": "Reject"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    "responseMode": "onReceived",
+    "limitWaitTime": true,
+    "limitType": "afterTimeInterval",
+    "resumeAmount": 3,
+    "resumeUnit": "days",
+    "options": {
+     "appendAttribution": false,
+     "respondWithOptions": {
+      "values": {
+       "respondWith": "text",
+       "formSubmittedText": "Recorded. The ticket is closed."
+      }
+     }
+    }
+   },
+   "id": "a59b7b34-750a-5edd-9611-04dc0b8f03d9",
+   "name": "Human approval",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    1980,
+    0
+   ],
+   "webhookId": "hub-approval"
+  },
+  {
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "UPDATE hub.tickets SET status = CASE WHEN $2 = 'Send' THEN 'sent' ELSE 'rejected' END, final_reply=$3, decided_at=now(), updated_at=now() WHERE ticket_id=$1",
+    "options": {
+     "queryReplacement": "={{ [$('Re-identify (in n8n)').item.json.ticket_id, $json['Decision'] || 'Reject', $json['Reply to send'] || ''] }}"
+    }
+   },
+   "id": "ae00ac6a-3354-5594-8e21-5af220d94c21",
+   "name": "Record decision",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.8,
+   "position": [
+    2200,
+    0
+   ],
+   "credentials": {
+    "postgres": {
+     "id": "hubCredPgHub0001",
+     "name": "hub database"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "http://presidio-guard.llm.svc.cluster.local:8000/mask",
+    "sendBody": true,
+    "contentType": "json",
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ messages: [{ role: 'user', content: $('Ticket').item.json.message }] }) }}",
+    "options": {
+     "timeout": 20000
+    }
+   },
+   "id": "8f2707ac-40d3-5d02-957a-4a04c5dabaca",
+   "name": "Mask personal data",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    660,
+    0
+   ]
+  }
+ ],
+ "connections": {
+  "Customer form": {
+   "main": [
+    [
+     {
+      "node": "Ticket",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ticket": {
+   "main": [
+    [
+     {
+      "node": "Save ticket",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Save ticket": {
+   "main": [
+    [
+     {
+      "node": "Mask personal data",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Mask personal data": {
+   "main": [
+    [
+     {
+      "node": "Classify (model auto)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Classify (model auto)": {
+   "main": [
+    [
+     {
+      "node": "Triage agent",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Triage agent": {
+   "main": [
+    [
+     {
+      "node": "Re-identify (in n8n)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Re-identify (in n8n)": {
+   "main": [
+    [
+     {
+      "node": "Queue for review",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Queue for review": {
+   "main": [
+    [
+     {
+      "node": "Human approval",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Human approval": {
+   "main": [
+    [
+     {
+      "node": "Record decision",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "LLM door · auto": {
+   "ai_languageModel": [
+    [
+     {
+      "node": "Classify (model auto)",
+      "type": "ai_languageModel",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Category schema": {
+   "ai_outputParser": [
+    [
+     {
+      "node": "Classify (model auto)",
+      "type": "ai_outputParser",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "LLM door · gemini-3.5-flash": {
+   "ai_languageModel": [
+    [
+     {
+      "node": "Triage agent",
+      "type": "ai_languageModel",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "MCP gateway · ops-db (read)": {
+   "ai_tool": [
+    [
+     {
+      "node": "Triage agent",
+      "type": "ai_tool",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Reply schema": {
+   "ai_outputParser": [
+    [
+     {
+      "node": "Triage agent",
+      "type": "ai_outputParser",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "active": false,
+ "settings": {
+  "executionOrder": "v1",
+  "saveManualExecutions": true,
+  "callerPolicy": "workflowsFromSameOwner"
+ },
+ "pinData": {},
+ "meta": {
+  "templateCredsSetupCompleted": true
+ }
+}

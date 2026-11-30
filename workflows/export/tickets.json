@@ -1,0 +1,89 @@
+{
+ "id": "hubWfTickets0001",
+ "name": "Tool: open support tickets",
+ "nodes": [
+  {
+   "parameters": {
+    "inputSource": "passthrough"
+   },
+   "id": "aad4a907-80d5-565f-9d64-d76dd5c0a200",
+   "name": "Called as a tool",
+   "type": "n8n-nodes-base.executeWorkflowTrigger",
+   "typeVersion": 1.3,
+   "position": [
+    0,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "SELECT ticket_id, order_id, category, urgency, status, summary, created_at FROM hub.tickets WHERE status IN ('triage','awaiting_approval') ORDER BY created_at DESC LIMIT 20",
+    "options": {}
+   },
+   "id": "5e3f7e17-7ba8-5227-bbaf-bb9643046765",
+   "name": "Open tickets",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.8,
+   "position": [
+    220,
+    0
+   ],
+   "credentials": {
+    "postgres": {
+     "id": "hubCredPgHub0001",
+     "name": "hub database"
+    }
+   },
+   "alwaysOutputData": true
+  },
+  {
+   "parameters": {
+    "mode": "runOnceForAllItems",
+    "jsCode": "const rows = $input.all().map(i => i.json).filter(r => r.ticket_id);\nconst lines = rows.map(r => `${r.ticket_id} · order #${r.order_id} · ${r.category}/${r.urgency} · ${r.status} · ${r.summary || ''}`);\nreturn [{ json: { open: rows.length, tickets: lines.join('\\n') || 'no open tickets', inbox: 'https://n8n.jainosoft.com/webhook/inbox' } }];"
+   },
+   "id": "066c5c40-91e6-53a1-9e46-50ea5c7e0359",
+   "name": "As text",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    440,
+    0
+   ]
+  }
+ ],
+ "connections": {
+  "Called as a tool": {
+   "main": [
+    [
+     {
+      "node": "Open tickets",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Open tickets": {
+   "main": [
+    [
+     {
+      "node": "As text",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "active": false,
+ "settings": {
+  "executionOrder": "v1",
+  "saveManualExecutions": true,
+  "callerPolicy": "workflowsFromSameOwner"
+ },
+ "pinData": {},
+ "meta": {
+  "templateCredsSetupCompleted": true
+ }
+}

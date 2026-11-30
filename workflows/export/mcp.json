@@ -1,0 +1,131 @@
+{
+ "id": "hubWfMcpServer01",
+ "name": "Hub MCP server (tools for the platform)",
+ "nodes": [
+  {
+   "parameters": {
+    "content": "## n8n as an MCP server\nThe platform MCP gateway (project 1) registers this endpoint as target `hub`; ops-chat and Claude Code see `hub_open_support_tickets` and `hub_run_ops_digest` next to the other tools, under the caller's Keycloak role and audit. Only the gateway can reach it: a header token from Secret Manager, and the tunnel blocks /mcp on the public hostname.",
+    "width": 520,
+    "height": 200,
+    "color": 5
+   },
+   "id": "b7b3f70c-569b-587f-8f72-722b80cb95fc",
+   "name": "About",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -260,
+    -240
+   ]
+  },
+  {
+   "parameters": {
+    "authentication": "headerAuth",
+    "path": "hub"
+   },
+   "id": "ff55bb7b-e751-5df7-99b7-3f1a7e676ca2",
+   "name": "MCP Server Trigger",
+   "type": "@n8n/n8n-nodes-langchain.mcpTrigger",
+   "typeVersion": 2.1,
+   "position": [
+    0,
+    0
+   ],
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "hubCredMcpHdr001",
+     "name": "hub MCP token"
+    }
+   },
+   "webhookId": "hub-mcp"
+  },
+  {
+   "parameters": {
+    "description": "List the support tickets that are still in triage or waiting for a human approval, with order number, category, urgency and a one-line summary. Also returns the inbox URL.",
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "hubWfTickets0001"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {},
+     "matchingColumns": [],
+     "schema": [],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    }
+   },
+   "id": "90c63883-877d-560e-85ec-fe100f2477ea",
+   "name": "open_support_tickets",
+   "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+   "typeVersion": 2.2,
+   "position": [
+    -120,
+    220
+   ]
+  },
+  {
+   "parameters": {
+    "description": "Run the ops digest now: checks pods, Kubernetes warning events and Cloud Logging errors through the read-only platform tools and returns a short verdict with bullets. Takes about 20-40 seconds.",
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "hubWfDigest00001"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {},
+     "matchingColumns": [],
+     "schema": [],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    }
+   },
+   "id": "095016c6-94a9-59c6-9789-2a46f419be48",
+   "name": "run_ops_digest",
+   "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+   "typeVersion": 2.2,
+   "position": [
+    120,
+    220
+   ]
+  }
+ ],
+ "connections": {
+  "open_support_tickets": {
+   "ai_tool": [
+    [
+     {
+      "node": "MCP Server Trigger",
+      "type": "ai_tool",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "run_ops_digest": {
+   "ai_tool": [
+    [
+     {
+      "node": "MCP Server Trigger",
+      "type": "ai_tool",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "active": false,
+ "settings": {
+  "executionOrder": "v1",
+  "saveManualExecutions": true,
+  "callerPolicy": "workflowsFromSameOwner"
+ },
+ "pinData": {},
+ "meta": {
+  "templateCredsSetupCompleted": true
+ }
+}

@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: n8n
+  labels: {app.kubernetes.io/part-of: ai-platform, project: n8n-hub}
+---
+# Only the tunnel (ns mcp) and the MCP gateway (ns mcp) may reach n8n; workers and main talk to Redis inside the
+# namespace. Egress stays open (n8n calls the gateways through its sidecar, Postgres in ns mcp, Keycloak).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: n8n-ingress, namespace: n8n}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:
+  - from:
+    - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: mcp}}
+    - podSelector: {}

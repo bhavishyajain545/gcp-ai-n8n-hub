@@ -1,0 +1,7 @@
+.git
+.github
+demo/
+docs/
+terraform/.terraform
+workflows/
+**/__pycache__

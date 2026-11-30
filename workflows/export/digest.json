@@ -1,0 +1,204 @@
+{
+ "id": "hubWfDigest00001",
+ "name": "Ops digest (scheduled + tool)",
+ "nodes": [
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "hours",
+       "hoursInterval": 6,
+       "triggerAtMinute": 5
+      }
+     ]
+    }
+   },
+   "id": "0917bfad-0ead-5263-b2cf-a009128578de",
+   "name": "Every 6 hours",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.4,
+   "position": [
+    0,
+    -100
+   ]
+  },
+  {
+   "parameters": {
+    "inputSource": "passthrough"
+   },
+   "id": "aad4a907-80d5-565f-9d64-d76dd5c0a200",
+   "name": "Called as a tool",
+   "type": "n8n-nodes-base.executeWorkflowTrigger",
+   "typeVersion": 1.3,
+   "position": [
+    0,
+    100
+   ]
+  },
+  {
+   "parameters": {
+    "promptType": "define",
+    "text": "=Write the ops digest for {{ $now.setZone('Asia/Kolkata').toFormat('dd LLL HH:mm') }} IST.",
+    "options": {
+     "systemMessage": "You are the on-call assistant of a small platform team. Use the tools (read-only) to check: pods in namespaces demo-apps, mcp, llm and n8n (not Running or restarting), recent Kubernetes warning events, and Cloud Logging errors of the last hour. Call exactly ONE tool per step and wait for its result before the next call.\nThen write a digest for the team chat: a one-line verdict first (OK / ATTENTION), then at most 6 bullets with numbers, then 'Next:' with one suggested action if anything needs one. Plain text, no tables.",
+     "maxIterations": 8,
+     "enableStreaming": false
+    }
+   },
+   "id": "bdb4f48e-bee9-55d6-b22d-a32172b13d2d",
+   "name": "Ops agent",
+   "type": "@n8n/n8n-nodes-langchain.agent",
+   "typeVersion": 3.1,
+   "position": [
+    260,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "model": {
+     "__rl": true,
+     "mode": "id",
+     "value": "gemini-3.8-flash"
+    },
+    "responsesApiEnabled": false,
+    "options": {
+     "temperature": 0.2,
+     "timeout": 120000,
+     "maxRetries": 1
+    }
+   },
+   "id": "7e4fe287-dc08-574c-affa-3f087fbd7419",
+   "name": "LLM door · gemini-3.8-flash",
+   "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+   "typeVersion": 1.3,
+   "position": [
+    200,
+    220
+   ],
+   "credentials": {
+    "openAiApi": {
+     "id": "hubCredLlmDoor01",
+     "name": "LLM door (platform-auth sidecar)"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "endpointUrl": "http://127.0.0.1:8099/mcp",
+    "serverTransport": "httpStreamable",
+    "authentication": "none",
+    "include": "selected",
+    "includeTools": [
+     "ops-k8s_list_pods",
+     "ops-k8s_list_deployments",
+     "ops-k8s_recent_events",
+     "ops-cloud_recent_error_logs",
+     "ops-cloud_gke_clusters"
+    ],
+    "options": {
+     "timeout": 60000
+    }
+   },
+   "id": "c01543c9-c97b-59a9-9a93-f959b3bec22b",
+   "name": "MCP gateway · k8s + cloud (read)",
+   "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+   "typeVersion": 1.4,
+   "position": [
+    380,
+    220
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "INSERT INTO hub.digests (body) VALUES ($1) RETURNING id, body, created_at",
+    "options": {
+     "queryReplacement": "={{ [$json.output] }}"
+    }
+   },
+   "id": "20f15c7c-f404-52a4-9a8d-bfb899da11b2",
+   "name": "Store digest",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.8,
+   "position": [
+    560,
+    0
+   ],
+   "credentials": {
+    "postgres": {
+     "id": "hubCredPgHub0001",
+     "name": "hub database"
+    }
+   }
+  }
+ ],
+ "connections": {
+  "Every 6 hours": {
+   "main": [
+    [
+     {
+      "node": "Ops agent",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ops agent": {
+   "main": [
+    [
+     {
+      "node": "Store digest",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Called as a tool": {
+   "main": [
+    [
+     {
+      "node": "Ops agent",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "LLM door · gemini-3.8-flash": {
+   "ai_languageModel": [
+    [
+     {
+      "node": "Ops agent",
+      "type": "ai_languageModel",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "MCP gateway · k8s + cloud (read)": {
+   "ai_tool": [
+    [
+     {
+      "node": "Ops agent",
+      "type": "ai_tool",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "active": false,
+ "settings": {
+  "executionOrder": "v1",
+  "saveManualExecutions": true,
+  "callerPolicy": "workflowsFromSameOwner"
+ },
+ "pinData": {},
+ "meta": {
+  "templateCredsSetupCompleted": true
+ }
+}
