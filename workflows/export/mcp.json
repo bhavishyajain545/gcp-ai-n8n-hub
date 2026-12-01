@@ -68,7 +68,7 @@
   },
   {
    "parameters": {
-    "description": "Run the ops digest now: checks pods, Kubernetes warning events and Cloud Logging errors through the read-only platform tools and returns a short verdict with bullets. Takes about 20-40 seconds.",
+    "description": "Run the ops digest now: checks pods (namespaces n8n, demo-apps), recent Kubernetes events and Cloud Logging errors through the read-only platform tools and returns a short verdict with bullets. Takes about 30-60 seconds.",
     "source": "database",
     "workflowId": {
      "__rl": true,

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>n8n automation hub</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Self-hosted n8n on GKE Autopilot as a tenant of an AI platform: one Keycloak identity through a sidecar, every model call through the LLM door (guards, router, budget), every tool through the MCP gateway, a person approves every reply, and the hub's workflows are MCP tools.">
+<style>
+:root{--bg:#070b16;--ink:#e9eefb;--mut:#8b97b8;--line:#1e2a4a;--card:#0e1629;--ok:#36c38c;--bad:#ff6b6b;--warn:#f5b942;--acc:#6aa6ff;--n8n:#ea4b71}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 ui-sans-serif,system-ui,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:28px 22px 80px}
+h1{font-size:34px;line-height:1.15;margin:0 0 8px}h1 small{display:block;font-size:17px;color:var(--mut);font-weight:400;margin-top:6px}
+h2{font-size:20px;margin:40px 0 12px;color:#fff}p{margin:8px 0}a{color:var(--acc)}
+code{font:14px ui-monospace,Consolas,monospace;background:#0b1326;padding:1px 6px;border-radius:5px;color:#c9d6ff}
+pre{background:#0b1326;border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow:auto;font:13.5px ui-monospace,Consolas,monospace;color:#c9d6ff}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}.pill{border:1px solid var(--line);border-radius:999px;padding:6px 14px;color:var(--mut)}.pill b{color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.card .n{font-size:28px;font-weight:700;color:#fff;letter-spacing:-.5px}.card .l{color:var(--mut);font-size:13px;margin-top:4px}
+iframe{width:100%;aspect-ratio:1500/800;border:1px solid var(--line);border-radius:12px;background:#070b16}
+video,img.shot{width:100%;border-radius:12px;border:1px solid var(--line);background:#000;display:block}
+table{width:100%;border-collapse:collapse;margin:10px 0}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;font-size:15px}th{color:var(--mut);font-weight:500;font-size:13px}
+.foot{margin-top:50px;color:var(--mut);font-size:14px;border-top:1px solid var(--line);padding-top:16px}
+@media (max-width:640px){h1{font-size:26px}.wrap{padding:20px 16px 60px}}
+</style></head>
+<body><div class="wrap">
+<h1>n8n automation hub on the AI platform<small>workflows that use the platform's two doors under one identity · a person approves every reply · the hub's workflows become MCP tools</small></h1>
+<div class="row"><span class="pill"><b>n8n 2.49</b> queue mode</span><span class="pill"><b>platform-auth</b> sidecar</span><span class="pill"><b>LLM door</b> (project 2)</span><span class="pill"><b>MCP gateway</b> (project 1)</span><span class="pill"><b>Presidio</b> /mask</span><span class="pill"><b>Keycloak</b> service account</span><span class="pill"><b>Postgres</b> · Redis</span><span class="pill"><b>GKE Autopilot</b> · Cloudflare Tunnel</span></div>
+<p>Repo: <a href="https://github.com/bhavishyajain545/gcp-ai-n8n-hub">github.com/bhavishyajain545/gcp-ai-n8n-hub</a> · rebuild: <a href="https://github.com/bhavishyajain545/gcp-ai-n8n-hub/blob/main/REBUILD.md">REBUILD.md</a> · project 1: <a href="https://bhavishyajain545.github.io/gcp-ai-mcp-gateway/">MCP gateway</a> · project 2: <a href="https://bhavishyajain545.github.io/gcp-ai-llm-router/">LLM router</a></p>
+
+<h2>Demo (narrated)</h2>
+<video controls preload="metadata" poster="poster.webp" src="https://github.com/bhavishyajain545/gcp-ai-n8n-hub/raw/main/demo/demo.mp4"></video>
+
+<h2>Measured on the recorded run</h2>
+<div class="grid">
+<div class="card"><div class="n">KPI_TICKET</div><div class="l">from form submit to a draft waiting for the reviewer (classify, one order lookup through MCP, draft)</div></div>
+<div class="card"><div class="n">KPI_TOKENS</div><div class="l">tokens a ticket costs at the door (3 model calls); the hub is one tenant with 50k tokens per hour</div></div>
+<div class="card"><div class="n">KPI_PRIVACY</div><div class="l">model calls that carried the customer's name, e-mail or phone (Presidio masks inside the workflow first)</div></div>
+<div class="card"><div class="n">KPI_TOOLS</div><div class="l">tools a mcp-user sees through the gateway, hub workflows included</div></div>
+<div class="card"><div class="n">KPI_FAILOPEN</div><div class="l">to list the other tools while the hub is down (failOpen + 3 s connect timeout; before: HTTP 500 for everyone)</div></div>
+<div class="card"><div class="n">KPI_DIGEST</div><div class="l">for the ops digest called as an MCP tool from outside n8n</div></div>
+</div>
+
+<h2>How it works</h2>
+<iframe src="architecture.html" title="architecture" loading="lazy"></iframe>
+
+<h2>The triage workflow in n8n</h2>
+<img class="shot" src="triage-canvas.png" alt="n8n editor: Customer form → Ticket → Save ticket → Mask personal data → Classify (model auto) → Triage agent with MCP tool → Re-identify → Queue for review → Human approval → Record decision">
+<table>
+<tr><th>step</th><th>what happens</th><th>where</th></tr>
+<tr><td>form + ticket</td><td>public n8n form; ticket row in <code>hub.tickets</code></td><td>n8n · Postgres</td></tr>
+<tr><td>mask</td><td>presidio-guard <code>/mask</code>: name, e-mail, phone become <code>&lt;PERSON&gt;</code>, <code>&lt;EMAIL_ADDRESS&gt;</code>, <code>&lt;IN_PHONE&gt;</code> before any model sees them; the door's own guard cannot rewrite an agent's tool rounds</td><td>project 2</td></tr>
+<tr><td>classify</td><td>model <code>auto</code>: the semantic router picks the tier; structured output category + urgency</td><td>LLM door</td></tr>
+<tr><td>triage agent</td><td>gemini-3.5-flash with one MCP tool, <code>ops-db_query_readonly</code>, called through the gateway as <code>service-account-n8n</code> (role mcp-user, audited); one tool per step (Gemini 3 thought signatures)</td><td>LLM door · MCP gateway</td></tr>
+<tr><td>re-identify</td><td>placeholders back to the real first name, e-mail, phone, inside n8n</td><td>n8n</td></tr>
+<tr><td>human approval</td><td>n8n Wait (form) linked from the inbox: edit the reply, Send or Reject</td><td>n8n</td></tr>
+</table>
+
+<h2>Run it like a service</h2>
+<ul>
+<li>Queue mode: main (editor, forms, MCP trigger; single replica) + 2 workers + Redis; external task runners (<code>n8nio/runners</code>) as worker sidecars, kept warm.</li>
+<li>Workflows and credentials as code: <code>workflows/build.py</code> generates the JSON, <code>deploy.sh</code> imports and publishes; CI fails if the committed JSON drifts from the generator.</li>
+<li>Secrets in Secret Manager; owner via <code>N8N_INSTANCE_OWNER_MANAGED_BY_ENV</code> (bcrypt hash); no platform key inside n8n.</li>
+<li>Blast radius: the MCP gateway runs the hub as one target with <code>failureMode: failOpen</code>; the tunnel never serves <code>/mcp</code> publicly; NetworkPolicy admits only the platform namespace.</li>
+</ul>
+
+<h2>Lessons</h2>
+<table>
+<tr><th>symptom</th><th>cause</th><th>fix</th></tr>
+<tr><td>n8n: <code>Unexpected token \u001f … is not valid JSON</code></td><td>the sidecar streamed gzip bytes but dropped Content-Encoding</td><td>ask upstream for <code>identity</code></td></tr>
+<tr><td>Presidio logged <code>unmasked</code> in the agent's later rounds</td><td>the door's guard can only rewrite role+content messages</td><td>mask once inside the workflow</td></tr>
+<tr><td>Vertex 400 "missing thought_signature"</td><td>Gemini 3 signs only the first of parallel tool calls</td><td>"call exactly ONE tool per step" (3/3)</td></tr>
+<tr><td>gateway <code>tools/list</code> 500 for everyone while n8n restarted</td><td>one target down failed the fan-out</td><td><code>failureMode: failOpen</code> + connect timeout (62 s → 3.6 s)</td></tr>
+<tr><td><code>namespace &lt;PERSON&gt;</code> in the ops digest</td><td>NER read Keycloak, mcp, FailedScheduling as names</td><td>allow-list + CamelCase rule in presidio-guard</td></tr>
+<tr><td>approvals recorded as rejected</td><td>n8n form answers are keyed by label, not field name</td><td><code>$json['Decision']</code></td></tr>
+</table>
+
+<div class="foot">Built on GKE Autopilot in project bj-ai-platform · n8n is used under its Sustainable Use License (self-hosted, internal use) · <a href="https://github.com/bhavishyajain545/gcp-ai-n8n-hub">source</a></div>
+</div></body></html>

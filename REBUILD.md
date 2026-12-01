@@ -41,11 +41,19 @@ token, owner password) is added once to Secret Manager `platform-secrets`; a re-
 - **Long tool-call ids vs the router.** As in project 2, a tool loop through `auto` breaks on the router's codec limit;
   the agents use pinned tiers, the classification step (no tools) uses `auto`.
 - **The hub is one tenant.** The door's token budget is per JWT subject (50k tokens/hour). A ticket costs about
-  RESULT_TOKENS_PER_TICKET tokens; testing can exhaust it (429 "rate limit exceeded" in n8n). agentgateway applies one
+  about 4.9k tokens; testing can exhaust it (429 "rate limit exceeded" in n8n). agentgateway applies one
   limit to every subject; a higher tenant limit needs its own route or policy.
 - **MCP Server Trigger in queue mode.** It lives on the main instance (single replica); its tool sub-workflows run on
   the workers. The public tunnel route blocks `^/mcp` on n8n.<domain>; the gateway reaches it in-cluster with the
   `x-hub-token` header set as a per-target policy (`requestHeaderModifier`), and project 1 keeps its rendered config in
   a Secret because of that token.
+- **Bound the agents.** The first ops digest let the agent explore: 8 rounds, the context grew 3k -> 9k tokens per
+  round, about 45k tokens per run (most of the hub's hourly budget, four times a day). A fixed checklist of four
+  read-only calls with small limits on gemini-3.5-flash: 5 model calls, 13.5k tokens, 32 s. The triage agent got one
+  tool and the exact query: 3 model calls, ~4.9k tokens per ticket.
+- **One target down must not take the gateway down.** Measured: with n8n scaled to 0, the gateway's `tools/list`
+  failed for everyone (HTTP 500 "failed to send message"). Project 1 now sets `failureMode: failOpen` on the MCP
+  backend (the hub's tools drop out, the other 33 keep working) and a 3 s `tcp.connectTimeout` on the hub target
+  (degraded listing took 62 s without it, 3.6 s with it).
 - **WSL Docker for local tests** stops when the WSL VM idles; keep a `sleep` running in WSL while a local n8n is up.
 - **YAML anchors do not cross `---` documents**; the worker spec repeats the sidecars.

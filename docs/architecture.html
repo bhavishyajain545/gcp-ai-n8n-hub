@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>n8n hub on the AI platform</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#070b16;--ink:#e9eefb;--mut:#8b97b8;--line:#1e2a4a;--card:#0e1629;--ok:#36c38c;--bad:#ff6b6b;--warn:#f5b942;--acc:#6aa6ff;--vio:#b68cff;--n8n:#ea4b71}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 ui-sans-serif,system-ui,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:1500px;margin:0 auto;padding:18px 22px}
+h1{font-size:22px;margin:0 0 4px}h1 span{color:var(--mut);font-weight:400}.sub{color:var(--mut);margin-bottom:12px}
+svg{width:100%;height:auto;display:block}
+.lbl{font:600 15px ui-sans-serif,system-ui,sans-serif;fill:var(--ink)}.sm{font:12.5px ui-sans-serif,system-ui,sans-serif;fill:var(--mut)}.mono{font:12.5px ui-monospace,Consolas,monospace;fill:#c9d6ff}
+.box{fill:var(--card);stroke:var(--line);stroke-width:1.5}.lane{fill:none;stroke:var(--line);stroke-dasharray:4 6}
+.st{fill:#0b1a30;stroke:#2a4a80;stroke-width:1.5}.st.on{stroke:var(--acc);filter:drop-shadow(0 0 8px rgba(106,166,255,.55))}
+.st.mask{stroke:var(--warn);filter:drop-shadow(0 0 10px rgba(245,185,66,.6))}.st.pass{stroke:var(--ok);filter:drop-shadow(0 0 10px rgba(54,195,140,.6))}.st.vio{stroke:var(--vio);filter:drop-shadow(0 0 10px rgba(182,140,255,.6))}
+.pkt{filter:drop-shadow(0 0 6px currentColor)}
+#log{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font:13px ui-monospace,Consolas,monospace;color:#c9d6ff;min-height:92px;white-space:pre-wrap}
+#log .ok{color:var(--ok)}#log .warn{color:var(--warn)}#log .mut{color:var(--mut)}#log .vio{color:var(--vio)}#log .acc{color:var(--acc)}
+.legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:10px;color:var(--mut);font-size:13px}.legend b{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.wm{position:fixed;right:14px;bottom:10px;color:#2d3a5c;font-size:12px}
+</style></head>
+<body><div class="wrap">
+<h1>n8n automation hub <span>· workflows that use the platform's two doors, and become its tools</span></h1>
+<div class="sub">self-hosted n8n 2.49 in queue mode on the shared GKE Autopilot cluster · one Keycloak identity (service-account-n8n) through a sidecar · every model call through the LLM door (project 2), every tool call through the MCP gateway (project 1) · a person approves every reply · the hub's own workflows are MCP tools</div>
+
+<svg viewBox="0 0 1500 640" xmlns="http://www.w3.org/2000/svg" aria-label="architecture">
+  <rect x="20" y="40" width="240" height="440" class="lane" rx="14"/><text x="34" y="30" class="sm">PEOPLE AND CALLERS · via Cloudflare Tunnel</text>
+  <rect x="290" y="40" width="560" height="440" class="lane" rx="14"/><text x="304" y="30" class="sm">THE HUB · n8n.jainosoft.com · namespace n8n</text>
+  <rect x="880" y="40" width="600" height="440" class="lane" rx="14"/><text x="894" y="30" class="sm">THE PLATFORM · projects 1 and 2 on the same cluster</text>
+
+  <!-- callers -->
+  <rect x="40" y="70" width="200" height="66" rx="12" class="box"/><text x="56" y="94" class="lbl">customer</text><text x="56" y="112" class="sm">public n8n form /form/support</text><text x="56" y="127" class="sm">name, e-mail, order, message</text>
+  <rect x="40" y="150" width="200" height="66" rx="12" class="box"/><text x="56" y="174" class="lbl">support reviewer</text><text x="56" y="192" class="sm">/webhook/inbox → n8n form</text><text x="56" y="207" class="sm">edit · Send / Reject</text>
+  <rect x="40" y="230" width="200" height="80" rx="12" class="box"/><text x="56" y="254" class="lbl">ops-chat · Claude Code</text><text x="56" y="272" class="sm">call hub_open_support_tickets,</text><text x="56" y="287" class="sm">hub_run_ops_digest as their</text><text x="56" y="302" class="sm">own Keycloak role</text>
+  <rect x="40" y="390" width="200" height="66" rx="12" class="box" style="stroke:#f6821f"/><text x="56" y="414" class="lbl">Cloudflare Tunnel</text><text x="56" y="432" class="sm">TLS at the edge · no public IP</text><text x="56" y="447" class="mono">^/mcp → 404</text>
+
+  <!-- hub -->
+  <rect x="310" y="60" width="520" height="400" rx="14" class="box" style="stroke:#5a2236"/>
+  <text x="326" y="86" class="lbl" style="fill:#ff8fa8">n8n 2.49 · queue mode</text><text x="520" y="86" class="sm">main (editor, forms, MCP trigger) · 2 workers · Redis</text>
+  <g id="w1"><rect x="326" y="100" width="150" height="50" rx="10" class="st"/><text x="338" y="121" class="lbl">form + ticket</text><text x="338" y="138" class="sm">hub.tickets (Postgres)</text></g>
+  <g id="w2"><rect x="486" y="100" width="150" height="50" rx="10" class="st"/><text x="498" y="121" class="lbl">mask</text><text x="498" y="138" class="sm">presidio-guard /mask</text></g>
+  <g id="w3"><rect x="646" y="100" width="168" height="50" rx="10" class="st"/><text x="658" y="121" class="lbl">classify</text><text x="658" y="138" class="sm">model auto → router</text></g>
+  <g id="w4"><rect x="646" y="164" width="168" height="62" rx="10" class="st"/><text x="658" y="185" class="lbl">triage agent</text><text x="658" y="202" class="sm">gemini-3.5-flash +</text><text x="658" y="217" class="sm">MCP: ops-db (read-only)</text></g>
+  <g id="w5"><rect x="486" y="164" width="150" height="62" rx="10" class="st"/><text x="498" y="185" class="lbl">re-identify</text><text x="498" y="202" class="sm">placeholders → real</text><text x="498" y="217" class="sm">name, inside n8n</text></g>
+  <g id="w6"><rect x="326" y="164" width="150" height="62" rx="10" class="st"/><text x="338" y="185" class="lbl">human approval</text><text x="338" y="202" class="sm">Wait (form): edit,</text><text x="338" y="217" class="sm">Send or Reject</text></g>
+  <g id="w7"><rect x="326" y="242" width="230" height="56" rx="10" class="st"/><text x="338" y="264" class="lbl">ops digest</text><text x="338" y="282" class="sm">every 12 h or as a tool · 3.5 Flash</text></g>
+  <g id="w8"><rect x="566" y="242" width="248" height="56" rx="10" class="st"/><text x="578" y="264" class="lbl">MCP Server Trigger /mcp/hub</text><text x="578" y="282" class="sm">open_support_tickets · run_ops_digest</text></g>
+  <rect x="326" y="314" width="488" height="66" rx="10" class="st" style="stroke:#5a2236"/>
+  <text x="338" y="336" class="lbl">platform-auth sidecar (every pod) · 127.0.0.1:8099</text>
+  <text x="338" y="354" class="sm">dummy key in n8n → Keycloak JWT (service-account-n8n, mcp-user),</text>
+  <text x="338" y="370" class="sm">refreshed before expiry · /llm → LLM door · /mcp → MCP gateway · streams SSE</text>
+  <text x="326" y="404" class="sm">runners: n8nio/runners sidecars · workflows as code: build → import → publish</text>
+  <text x="326" y="422" class="sm">Postgres db n8n + schema hub · /metrics · logs → BigQuery</text>
+  <text x="326" y="444" class="mono">no long-lived platform key in n8n · every call attributable to the hub</text>
+
+  <!-- platform -->
+  <g id="door"><rect x="900" y="70" width="270" height="170" rx="12" class="st"/>
+  <text x="916" y="94" class="lbl">LLM door · project 2</text><text x="916" y="112" class="sm">llm.jainosoft.com · agentgateway</text>
+  <text x="916" y="134" class="sm">JWT → presidio + NeMo guards →</text><text x="916" y="150" class="sm">50k tokens/hour per identity →</text><text x="916" y="166" class="sm">semantic router (auto) or pinned tier</text>
+  <text x="916" y="190" class="mono">ledger: tokens · cost · user</text><text x="916" y="210" class="sm">→ Vertex AI Gemini (WI egress)</text></g>
+  <g id="mcp"><rect x="900" y="256" width="270" height="170" rx="12" class="st"/>
+  <text x="916" y="280" class="lbl">MCP gateway · project 1</text><text x="916" y="298" class="sm">mcp.jainosoft.com · agentgateway</text>
+  <text x="916" y="320" class="sm">JWT → CEL per role → approvals for</text><text x="916" y="336" class="sm">destructive tools → audit ledger</text>
+  <text x="916" y="358" class="mono">targets: ops-db ops-k8s ops-cloud</text><text x="916" y="374" class="mono">github · hub (n8n)</text>
+  <text x="916" y="398" class="sm">failOpen: hub down → its tools drop out,</text><text x="916" y="414" class="sm">the other 33 keep working (3.6 s)</text></g>
+  <rect x="1200" y="70" width="260" height="80" rx="12" class="box"/><text x="1216" y="94" class="lbl">presidio-guard</text><text x="1216" y="112" class="sm">/mask for apps (whole conversation),</text><text x="1216" y="128" class="sm">webhook in the door for plain calls</text>
+  <rect x="1200" y="166" width="260" height="74" rx="12" class="box"/><text x="1216" y="190" class="lbl">Keycloak · realm mcp</text><text x="1216" y="208" class="sm">client n8n (client-credentials)</text><text x="1216" y="224" class="sm">service account role: mcp-user</text>
+  <rect x="1200" y="256" width="260" height="80" rx="12" class="box"/><text x="1216" y="280" class="lbl">operations data</text><text x="1216" y="298" class="sm">orders, customers (ops-db server)</text><text x="1216" y="314" class="sm">pods, events, error logs (k8s, cloud)</text>
+  <rect x="1200" y="352" width="260" height="74" rx="12" class="box"/><text x="1216" y="376" class="lbl">Postgres (shared)</text><text x="1216" y="394" class="sm">dbs keycloak · mcp · n8n</text><text x="1216" y="410" class="sm">roles per app, schema per purpose</text>
+
+  <!-- wires -->
+  <path d="M240 103 C275 103 285 125 326 125" fill="none" stroke="#2a4a80" stroke-width="1.5"/>
+  <path d="M240 183 C285 183 290 195 326 195" fill="none" stroke="#2a4a80" stroke-width="1.5"/>
+  <path d="M240 270 C330 300 520 300 566 270" fill="none" stroke="#2a4a80" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <path d="M814 347 C860 347 860 155 900 155" fill="none" stroke="#5a2236" stroke-width="1.5"/>
+  <path d="M814 347 C860 347 860 341 900 341" fill="none" stroke="#5a2236" stroke-width="1.5"/>
+  <path d="M1170 341 C1185 341 1185 296 1200 296" fill="none" stroke="#2a4a80" stroke-width="1.5"/>
+  <path d="M900 300 C860 300 855 270 814 270" fill="none" stroke="#b68cff" stroke-width="1.6" stroke-dasharray="5 4"/>
+  <text x="900" y="458" class="sm" style="fill:#b68cff">↖ gateway → hub target (in-cluster, x-hub-token)</text>
+
+  <circle id="p" class="pkt" r="7" fill="#36c38c" style="color:#36c38c" cx="-20" cy="-20"/>
+
+  <g transform="translate(40,510)">
+    <text x="0" y="0" class="sm">MEASURED (recorded run)</text>
+    <text x="0" y="26" class="lbl" id="m1">·</text><text x="0" y="50" class="lbl" id="m2">·</text><text x="0" y="74" class="lbl" id="m3">·</text><text x="0" y="98" class="lbl" id="m4">·</text><text x="0" y="122" class="lbl" id="m5">·</text>
+  </g>
+</svg>
+<div class="legend"><span><b style="background:#f5b942"></b>a support ticket: masked, classified, looked up, drafted, re-identified, approved by a person</span><span><b style="background:#b68cff"></b>a platform user calls a hub workflow as an MCP tool</span></div>
+<div id="log"></div></div>
+<div class="wm">bhavishyajain545 · gcp-ai-n8n-hub</div>
+<script>
+const MEAS = window.MEASURED || ["ticket: draft ready in — s, 3 model calls, 1 MCP tool call","privacy: the model never saw the name, e-mail or phone","tools: hub tools listed next to the platform's own","budget: the hub is one tenant with 50k tokens/hour","platform: one target down no longer fails the gateway"];
+MEAS.forEach((t,i)=>{const el=document.getElementById('m'+(i+1)); if(el) el.textContent=t;});
+const log=document.getElementById('log'); function say(c,t){const d=document.createElement('div'); d.className=c; d.textContent=t; log.appendChild(d); while(log.children.length>5) log.removeChild(log.firstChild);}
+const IDS=['w1','w2','w3','w4','w5','w6','w7','w8','door','mcp']; function st(k,c){document.querySelector('#'+k+' rect').setAttribute('class','st'+(c?' '+c:''));} function clr(){IDS.forEach(k=>st(k,''));}
+const W={cust:[140,103],rev:[140,183],chat:[140,270],w1:[401,125],w2:[561,125],w3:[730,125],w4:[730,195],w5:[561,195],w6:[401,195],w7:[441,270],w8:[690,270],side:[570,347],door:[1035,155],mcp:[1035,341],data:[1330,296]};
+const p=document.getElementById('p'); const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function move(a,b,ms){return new Promise(res=>{const t0=performance.now(); function f(t){const k=Math.min(1,(t-t0)/ms); const e=k<.5?2*k*k:-1+(4-2*k)*k; p.setAttribute('cx',a[0]+(b[0]-a[0])*e); p.setAttribute('cy',a[1]+(b[1]-a[1])*e); if(k<1) requestAnimationFrame(f); else res();} requestAnimationFrame(f);});}
+function hide(){p.setAttribute('cx',-20); p.setAttribute('cy',-20);} function color(c){p.setAttribute('fill',c); p.style.color=c;}
+async function ticket(){clr(); color('#f5b942'); say('mut','customer → form: "Hi, I am Arjun Nair (arjun.nair1@example.in, +91 94370 48024). Order 42 arrived damaged…"');
+ await move(W.cust,W.w1,700); st('w1','on'); say('ok','ticket T-…  saved in hub.tickets (status triage)'); await sleep(400);
+ await move(W.w1,W.w2,400); st('w2','mask'); say('warn','mask       presidio-guard /mask → "Hi, I am <PERSON> (<EMAIL_ADDRESS>, <IN_PHONE>)…"'); await sleep(700);
+ await move(W.w2,W.w3,400); st('w3','on'); await move(W.w3,W.side,400); await move(W.side,W.door,500); st('door','vio'); say('vio','classify   LLM door · auto → router → gemini-3.8-flash · {category: damaged, urgency: high}'); await sleep(600);
+ await move(W.door,W.w4,600); st('w4','on'); await move(W.w4,W.side,400); await move(W.side,W.mcp,500); st('mcp','pass'); await move(W.mcp,W.data,400);
+ say('ok','agent      MCP gateway as service-account-n8n · ops-db_query_readonly: order 42 = returned, 1977.39'); await sleep(600);
+ await move(W.data,W.mcp,400); await move(W.mcp,W.side,500); await move(W.side,W.w4,400); await move(W.w4,W.w5,400); st('w5','pass'); say('ok','re-identify "Hi <PERSON>," → "Dear Arjun," (inside n8n; the model never had the name)'); await sleep(600);
+ await move(W.w5,W.w6,400); st('w6','on'); await move(W.w6,W.rev,600); say('acc','reviewer   inbox → form: edits the reply, Send → status sent'); await sleep(900);
+ hide(); clr();}
+async function tool(){clr(); color('#b68cff'); say('mut','bob in ops-chat: "Which support tickets are waiting for a person?"');
+ await move(W.chat,W.mcp,900); st('mcp','vio'); say('vio','MCP gateway  JWT bob · CEL: mcp-user may call hub_open_support_tickets · audit row'); await sleep(600);
+ await move(W.mcp,W.w8,800); st('w8','on'); await move(W.w8,W.w1,500); st('w1','on'); say('ok','hub         sub-workflow on a worker: 1 ticket awaiting approval (order 117, delivery/normal)'); await sleep(700);
+ await move(W.w1,W.w8,500); await move(W.w8,W.mcp,700); await move(W.mcp,W.chat,800); hide(); clr();}
+(async()=>{await sleep(800); while(true){await ticket(); await sleep(700); await tool(); await sleep(1200);}})();
+</script></body></html>

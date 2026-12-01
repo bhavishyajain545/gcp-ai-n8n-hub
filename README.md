@@ -15,7 +15,7 @@ business automations, and it is a well-behaved tenant of the platform:
    data inside the workflow before any model sees it; a cheap classification uses model `auto` (the router picks the
    tier); an agent looks the order up through the MCP gateway (read-only SQL) and drafts a reply with placeholders;
    n8n puts the real name back locally; a person reviews, edits and approves in an n8n form; only then is it sent.
-3. **Ops digest.** Every six hours (or on demand) an agent reads pods, Kubernetes warnings and Cloud Logging errors
+3. **Ops digest.** Every twelve hours (or on demand) an agent reads pods, Kubernetes warnings and Cloud Logging errors
    through the read-only platform tools and writes a short verdict for the team.
 4. **n8n as an MCP server.** The hub's workflows are exposed as tools (`open_support_tickets`, `run_ops_digest`) behind
    the platform MCP gateway as target `hub`: ops-chat (project 2) and Claude Code see `hub_*` next to the other tools,

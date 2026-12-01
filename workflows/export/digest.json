@@ -8,14 +8,14 @@
      "interval": [
       {
        "field": "hours",
-       "hoursInterval": 6,
+       "hoursInterval": 12,
        "triggerAtMinute": 5
       }
      ]
     }
    },
-   "id": "0917bfad-0ead-5263-b2cf-a009128578de",
-   "name": "Every 6 hours",
+   "id": "f278dc75-461a-54d8-b766-692e208b320e",
+   "name": "Every 12 hours",
    "type": "n8n-nodes-base.scheduleTrigger",
    "typeVersion": 1.4,
    "position": [
@@ -41,7 +41,7 @@
     "promptType": "define",
     "text": "=Write the ops digest for {{ $now.setZone('Asia/Kolkata').toFormat('dd LLL HH:mm') }} IST.",
     "options": {
-     "systemMessage": "You are the on-call assistant of a small platform team. Use the tools (read-only) to check: pods in namespaces demo-apps, mcp, llm and n8n (not Running or restarting), recent Kubernetes warning events, and Cloud Logging errors of the last hour. Call exactly ONE tool per step and wait for its result before the next call.\nThen write a digest for the team chat: a one-line verdict first (OK / ATTENTION), then at most 6 bullets with numbers, then 'Next:' with one suggested action if anything needs one. Plain text, no tables.",
+     "systemMessage": "You are the on-call assistant of a small platform team. Call exactly ONE tool per step and wait for its result before the next call.\nMake exactly these read-only calls and no others: ops-k8s_list_pods for namespace n8n, then for demo-apps; ops-k8s_recent_events for namespace n8n with limit 5; ops-cloud_recent_error_logs with minutes 60 and limit 5. Then write a digest for the team chat: a one-line verdict first (OK / ATTENTION), then at most 5 bullets with numbers, then 'Next:' with one suggested action if anything needs one. Plain text, no tables.",
      "maxIterations": 8,
      "enableStreaming": false
     }
@@ -60,7 +60,7 @@
     "model": {
      "__rl": true,
      "mode": "id",
-     "value": "gemini-3.8-flash"
+     "value": "gemini-3.5-flash"
     },
     "responsesApiEnabled": false,
     "options": {
@@ -69,8 +69,8 @@
      "maxRetries": 1
     }
    },
-   "id": "7e4fe287-dc08-574c-affa-3f087fbd7419",
-   "name": "LLM door · gemini-3.8-flash",
+   "id": "c65d4dac-fcf8-57d3-bcb9-18ca508af913",
+   "name": "LLM door · gemini-3.5-flash",
    "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
    "typeVersion": 1.3,
    "position": [
@@ -92,10 +92,8 @@
     "include": "selected",
     "includeTools": [
      "ops-k8s_list_pods",
-     "ops-k8s_list_deployments",
      "ops-k8s_recent_events",
-     "ops-cloud_recent_error_logs",
-     "ops-cloud_gke_clusters"
+     "ops-cloud_recent_error_logs"
     ],
     "options": {
      "timeout": 60000
@@ -135,7 +133,7 @@
   }
  ],
  "connections": {
-  "Every 6 hours": {
+  "Every 12 hours": {
    "main": [
     [
      {
@@ -168,7 +166,7 @@
     ]
    ]
   },
-  "LLM door · gemini-3.8-flash": {
+  "LLM door · gemini-3.5-flash": {
    "ai_languageModel": [
     [
      {

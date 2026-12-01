@@ -28,7 +28,7 @@ WF = {
 
 SIDECAR_MCP = "http://127.0.0.1:8099/mcp"
 READ_DB_TOOLS = ["ops-db_query_readonly", "ops-db_describe_table", "ops-db_list_tables"]
-READ_OPS_TOOLS = ["ops-k8s_list_pods", "ops-k8s_list_deployments", "ops-k8s_recent_events", "ops-cloud_recent_error_logs", "ops-cloud_gke_clusters"]
+READ_OPS_TOOLS = ["ops-k8s_list_pods", "ops-k8s_recent_events", "ops-cloud_recent_error_logs"]
 
 
 def nid(name: str) -> str:
@@ -270,26 +270,29 @@ inbox_conn = main_conn("GET /webhook/inbox", "Tickets", "Latest digest", "Render
 # ---------------------------------------------------------------------------------------------------------------
 # 3. Ops digest: schedule (and callable as a sub-workflow) -> agent with read-only k8s/cloud tools -> store
 # ---------------------------------------------------------------------------------------------------------------
+# Bounded on purpose: the first version let the agent explore (8 rounds, context 3k -> 9k tokens, ~45k tokens per run,
+# most of the hub's hourly budget). A fixed checklist with small limits keeps one digest at a few thousand tokens.
 DIGEST_SYSTEM = (
-    "You are the on-call assistant of a small platform team. Use the tools (read-only) to check: pods in namespaces "
-    "demo-apps, mcp, llm and n8n (not Running or restarting), recent Kubernetes warning events, and Cloud Logging errors "
-    "of the last hour. " + ONE_TOOL_PER_STEP + "Then write a digest for the team chat: a one-line verdict first (OK / ATTENTION), then at most 6 "
-    "bullets with numbers, then 'Next:' with one suggested action if anything needs one. Plain text, no tables."
+    "You are the on-call assistant of a small platform team. " + ONE_TOOL_PER_STEP +
+    "Make exactly these read-only calls and no others: ops-k8s_list_pods for namespace n8n, then for demo-apps; "
+    "ops-k8s_recent_events for namespace n8n with limit 5; ops-cloud_recent_error_logs with minutes 60 and limit 5. "
+    "Then write a digest for the team chat: a one-line verdict first (OK / ATTENTION), then at most 5 bullets with "
+    "numbers, then 'Next:' with one suggested action if anything needs one. Plain text, no tables."
 )
 digest_nodes = [
-    node("Every 6 hours", "n8n-nodes-base.scheduleTrigger", 1.4, [0, -100], {"rule": {"interval": [{"field": "hours", "hoursInterval": 6, "triggerAtMinute": 5}]}}),
+    node("Every 12 hours", "n8n-nodes-base.scheduleTrigger", 1.4, [0, -100], {"rule": {"interval": [{"field": "hours", "hoursInterval": 12, "triggerAtMinute": 5}]}}),
     node("Called as a tool", "n8n-nodes-base.executeWorkflowTrigger", 1.3, [0, 100], {"inputSource": "passthrough"}),
     node("Ops agent", "@n8n/n8n-nodes-langchain.agent", 3.1, [260, 0], {
         "promptType": "define", "text": "=Write the ops digest for {{ $now.setZone('Asia/Kolkata').toFormat('dd LLL HH:mm') }} IST.",
         "options": {"systemMessage": DIGEST_SYSTEM, "maxIterations": 8, "enableStreaming": False}}),
-    llm("LLM door · gemini-3.8-flash", "gemini-3.8-flash", [200, 220]),
+    llm("LLM door · gemini-3.5-flash", "gemini-3.5-flash", [200, 220]),
     mcp_tools("MCP gateway · k8s + cloud (read)", [380, 220], READ_OPS_TOOLS),
     node("Store digest", "n8n-nodes-base.postgres", 2.8, [560, 0], {
         "operation": "executeQuery", "query": "INSERT INTO hub.digests (body) VALUES ($1) RETURNING id, body, created_at",
         "options": {"queryReplacement": "={{ [$json.output] }}"}}, PG),
 ]
-digest_conn = merge(main_conn("Every 6 hours", "Ops agent", "Store digest"), main_conn("Called as a tool", "Ops agent"))
-ai_conn(digest_conn, "LLM door · gemini-3.8-flash", "Ops agent", "ai_languageModel")
+digest_conn = merge(main_conn("Every 12 hours", "Ops agent", "Store digest"), main_conn("Called as a tool", "Ops agent"))
+ai_conn(digest_conn, "LLM door · gemini-3.5-flash", "Ops agent", "ai_languageModel")
 ai_conn(digest_conn, "MCP gateway · k8s + cloud (read)", "Ops agent", "ai_tool")
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -320,7 +323,7 @@ mcp_nodes = [
         "source": "database", "workflowId": {"__rl": True, "mode": "id", "value": WF["tickets"]},
         "workflowInputs": {"mappingMode": "defineBelow", "value": {}, "matchingColumns": [], "schema": [], "attemptToConvertTypes": False, "convertFieldsToString": False}}),
     node("run_ops_digest", "@n8n/n8n-nodes-langchain.toolWorkflow", 2.2, [120, 220], {
-        "description": "Run the ops digest now: checks pods, Kubernetes warning events and Cloud Logging errors through the read-only platform tools and returns a short verdict with bullets. Takes about 20-40 seconds.",
+        "description": "Run the ops digest now: checks pods (namespaces n8n, demo-apps), recent Kubernetes events and Cloud Logging errors through the read-only platform tools and returns a short verdict with bullets. Takes about 30-60 seconds.",
         "source": "database", "workflowId": {"__rl": True, "mode": "id", "value": WF["digest"]},
         "workflowInputs": {"mappingMode": "defineBelow", "value": {}, "matchingColumns": [], "schema": [], "attemptToConvertTypes": False, "convertFieldsToString": False}}),
 ]
