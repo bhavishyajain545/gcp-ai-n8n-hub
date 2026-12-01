@@ -58,6 +58,7 @@
      "path": "support",
      "buttonLabel": "Send to support",
      "appendAttribution": false,
+     "customCss": ":root{--font-family:ui-sans-serif,system-ui,'Segoe UI',sans-serif;--font-size-label:16px;--font-size-input:16px;--font-size-header:26px;--font-size-paragraph:15px;--color-background:#0b1020;--color-card-bg:#121a2f;--color-card-border:#223055;--color-card-shadow:rgba(0,0,0,.3);--color-header:#e8ecf5;--color-label:#c9d6ff;--color-input-border:#223055;--color-input-text:#e8ecf5;--color-focus-border:#6aa6ff;--color-submit-btn-bg:#2f6fe4;--color-header-subtext:#8b97b8;--color-link:#8b97b8;--color-required:#f5b942}input,textarea,select{background:#0b1326!important;color:#e8ecf5!important}",
      "respondWithOptions": {
       "values": {
        "respondWith": "text",

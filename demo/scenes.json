@@ -1,0 +1,47 @@
+[
+  {
+    "title": "Architecture",
+    "start": 0.3,
+    "end": 57.7
+  },
+  {
+    "title": "The workflow in n8n",
+    "start": 58.3,
+    "end": 93.23
+  },
+  {
+    "title": "A customer writes in",
+    "start": 93.59,
+    "end": 109.52
+  },
+  {
+    "title": "Identity",
+    "start": 110.12,
+    "end": 139.27
+  },
+  {
+    "title": "The run",
+    "start": 139.87,
+    "end": 158.56
+  },
+  {
+    "title": "A person approves",
+    "start": 158.94,
+    "end": 182.7
+  },
+  {
+    "title": "The hub as MCP tools",
+    "start": 183.3,
+    "end": 206.55
+  },
+  {
+    "title": "Digest and blast radius",
+    "start": 207.15,
+    "end": 239.99
+  },
+  {
+    "title": "Wrap-up",
+    "start": 240.59,
+    "end": 261.47
+  }
+]

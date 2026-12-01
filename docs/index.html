@@ -29,12 +29,12 @@ table{width:100%;border-collapse:collapse;margin:10px 0}th,td{text-align:left;pa
 
 <h2>Measured on the recorded run</h2>
 <div class="grid">
-<div class="card"><div class="n">KPI_TICKET</div><div class="l">from form submit to a draft waiting for the reviewer (classify, one order lookup through MCP, draft)</div></div>
-<div class="card"><div class="n">KPI_TOKENS</div><div class="l">tokens a ticket costs at the door (3 model calls); the hub is one tenant with 50k tokens per hour</div></div>
-<div class="card"><div class="n">KPI_PRIVACY</div><div class="l">model calls that carried the customer's name, e-mail or phone (Presidio masks inside the workflow first)</div></div>
-<div class="card"><div class="n">KPI_TOOLS</div><div class="l">tools a mcp-user sees through the gateway, hub workflows included</div></div>
-<div class="card"><div class="n">KPI_FAILOPEN</div><div class="l">to list the other tools while the hub is down (failOpen + 3 s connect timeout; before: HTTP 500 for everyone)</div></div>
-<div class="card"><div class="n">KPI_DIGEST</div><div class="l">for the ops digest called as an MCP tool from outside n8n</div></div>
+<div class="card"><div class="n">55 s</div><div class="l">from form submit to a draft waiting for the reviewer (classify, one order lookup through MCP, draft)</div></div>
+<div class="card"><div class="n">≈ 4.9k</div><div class="l">tokens a ticket costs at the door (3 model calls); the hub is one tenant with 50k tokens per hour</div></div>
+<div class="card"><div class="n">0</div><div class="l">model calls that carried the customer's name, e-mail or phone (Presidio masks inside the workflow first)</div></div>
+<div class="card"><div class="n">35</div><div class="l">tools a mcp-user sees through the gateway, hub workflows included</div></div>
+<div class="card"><div class="n">6.8 s</div><div class="l">to list the other tools while the hub is down (failOpen + 3 s connect timeout; before: HTTP 500 for everyone)</div></div>
+<div class="card"><div class="n">≈ 30 s</div><div class="l">for the ops digest called as an MCP tool from outside n8n</div></div>
 </div>
 
 <h2>How it works</h2>

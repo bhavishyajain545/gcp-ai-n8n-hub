@@ -1,0 +1,135 @@
+1
+00:00:00,300 --> 00:00:06,957
+Project three of the series: n8n, self-hosted on the same cluster, as a tenant of the platform.
+
+2
+00:00:06,957 --> 00:00:17,538
+n8n runs in queue mode, a main instance for the editor, forms and webhooks, two workers that execute, Redis between them, and task runners as sidecars.
+
+3
+00:00:17,538 --> 00:00:19,290
+It holds no platform key.
+
+4
+00:00:19,290 --> 00:00:40,872
+A sidecar in every pod swaps a dummy credential for a short-lived Keycloak token of one service account, so every model call goes through the LLM door from project two, with its guards, router and budget, and every tool call goes through the MCP gateway from project one, with its roles, approvals and audit.
+
+5
+00:00:40,872 --> 00:00:50,963
+The use case is support: a customer writes in, an agent looks up the order and drafts a reply, and a person approves it before anything is sent.
+
+6
+00:00:50,963 --> 00:00:56,148
+And the hub's own workflows become MCP tools for the rest of the platform.
+
+7
+00:00:58,300 --> 00:01:06,681
+This is the n8n editor, and the workflows are code: generated in the repository, imported and published by the deploy script.
+
+8
+00:01:06,681 --> 00:01:26,528
+The triage workflow: the form, the ticket in Postgres, a call to Presidio that masks personal data before any model sees it, a classification with model auto, so the semantic router picks the tier, then the agent: Gemini Flash with exactly one tool, a read-only SQL query through the MCP gateway.
+
+9
+00:01:26,528 --> 00:01:32,428
+After it, n8n puts the real name back locally, queues the draft, and waits for a person.
+
+10
+00:01:33,589 --> 00:01:36,305
+The customer side is a public n8n form.
+
+11
+00:01:36,305 --> 00:01:42,085
+Arjun writes in with his name, e-mail, phone, order number, and an unhappy message.
+
+12
+00:01:42,085 --> 00:01:46,333
+Submit, and the ticket is in; the execution runs on a worker.
+
+13
+00:01:50,118 --> 00:01:52,653
+Meanwhile, who is n8n on the platform?
+
+14
+00:01:52,653 --> 00:01:55,187
+The sidecar listens on localhost only.
+
+15
+00:01:55,187 --> 00:02:01,789
+The token it presents is service-account-n8n, role mcp-user, thirty minutes, audience agentgateway.
+
+16
+00:02:01,789 --> 00:02:18,462
+The LLM door logs every call of that subject with model, tokens and duration, the MCP gateway logs its tool call, and Presidio's decisions for it are all passes: the workflow had already masked the message, so no round carried the customer's details.
+
+17
+00:02:19,870 --> 00:02:22,878
+Back in n8n, the run is waiting for a person.
+
+18
+00:02:22,878 --> 00:02:30,700
+Every node to that point is green: masked, classified, the agent made one tool call, and the draft was re-identified.
+
+19
+00:02:30,700 --> 00:02:37,318
+The masking node shows what the model received: placeholders instead of the name, e-mail and phone.
+
+20
+00:02:38,936 --> 00:02:41,385
+The support inbox is an n8n webhook too.
+
+21
+00:02:41,385 --> 00:02:51,062
+The ticket is waiting, classified damaged and urgent, with the agent's summary: the order was already returned, so it escalates instead of promising a refund.
+
+22
+00:02:51,062 --> 00:02:59,269
+The reviewer opens the form, the draft is addressed to Arjun by name, she adds a line, chooses Send, and the ticket is closed as sent.
+
+23
+00:02:59,269 --> 00:03:01,352
+Nothing left n8n without a person.
+
+24
+00:03:03,304 --> 00:03:05,005
+Now the other direction.
+
+25
+00:03:05,005 --> 00:03:08,689
+The hub is a target behind the platform MCP gateway.
+
+26
+00:03:08,689 --> 00:03:22,647
+In ops-chat, alice asks which tickets are waiting for a person; the model picks hub open support tickets, the gateway checks her role and audits the call, and n8n runs the sub-workflow on a worker.
+
+27
+00:03:22,647 --> 00:03:25,552
+The same tools are there for Claude Code.
+
+28
+00:03:27,153 --> 00:03:36,281
+The ops digest is a bounded agent: four read-only calls, pods, events and error logs, then a verdict, every twelve hours or on demand as a tool.
+
+29
+00:03:36,281 --> 00:03:44,903
+The first version let the agent explore and spent forty-five thousand tokens a run; the checklist brought it to about thirteen thousand.
+
+30
+00:03:44,903 --> 00:03:54,983
+And the blast radius: with n8n scaled to zero, the gateway still lists the other thirty-three tools in under four seconds, and the hub's two come back with it.
+
+31
+00:03:54,983 --> 00:03:58,977
+Before fail-open, one target down failed the list for everyone.
+
+32
+00:04:00,589 --> 00:04:14,722
+In the repository: the sidecar, the workflows as code with a CI check that the committed JSON matches the generator, the manifests, the SQL, the drills, and the lessons, from gzip through a proxy to Gemini's thought signatures.
+
+33
+00:04:14,722 --> 00:04:18,520
+Next in the series: an incident copilot on the same platform.
+
+34
+00:04:18,520 --> 00:04:19,765
+Thanks for watching.

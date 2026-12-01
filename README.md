@@ -29,15 +29,15 @@ business automations, and it is a well-behaved tenant of the platform:
 - Workflows: [`workflows/build.py`](workflows/build.py) · sidecar: [`authproxy/app.py`](authproxy/app.py) · manifests: [`k8s/`](k8s/)
 - Hostnames: `n8n.jainosoft.com` (editor, `/form/support`, `/webhook/inbox`); the MCP endpoint is cluster-internal
 
-## Measured (recorded run)
+## Measured (recorded run, 2026-12-01)
 
 | | |
 |---|---|
-| Ticket | RESULT_TICKET |
-| Privacy | RESULT_PRIVACY |
-| Tools | RESULT_TOOLS |
-| Budget | RESULT_BUDGET |
-| Platform | RESULT_PLATFORM |
+| Ticket | **55 s** from submit to a draft waiting for a person: masking, classification (auto → 3.8 Flash), one order lookup through the MCP gateway, the draft; the reviewer edited and approved it in the n8n form |
+| Privacy | **0** model calls carried the customer's name, e-mail or phone: Presidio masks inside the workflow, and every guard decision for the hub was a pass |
+| Tools | `hub_open_support_tickets` called from ops-chat as alice through the MCP gateway; an mcp-user sees **35** tools (33 + the hub's 2) |
+| Budget | a ticket ≈ **4.9k** tokens (3 model calls); the bounded digest ≈ **13.5k** tokens in about 30 s (the first version: ~45k); the hub is one tenant with 50k tokens/hour |
+| Platform | n8n scaled to 0: the gateway still lists the other **33** tools in **6.8 s** including the token (failOpen + 3 s connect timeout; before: HTTP 500 for everyone); the hub's 2 come back with it |
 
 ## How a support ticket flows
 

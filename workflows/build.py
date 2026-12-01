@@ -147,6 +147,14 @@ return [{ json: {
   message: f['How can we help?'],
 } }];"""
 
+DARK_FORM_CSS = (
+    ":root{--font-family:ui-sans-serif,system-ui,'Segoe UI',sans-serif;--font-size-label:16px;--font-size-input:16px;--font-size-header:26px;"
+    "--font-size-paragraph:15px;--color-background:#0b1020;--color-card-bg:#121a2f;--color-card-border:#223055;--color-card-shadow:rgba(0,0,0,.3);"
+    "--color-header:#e8ecf5;--color-label:#c9d6ff;--color-input-border:#223055;--color-input-text:#e8ecf5;--color-focus-border:#6aa6ff;"
+    "--color-submit-btn-bg:#2f6fe4;--color-header-subtext:#8b97b8;--color-link:#8b97b8;--color-required:#f5b942}"
+    "input,textarea,select{background:#0b1326!important;color:#e8ecf5!important}"
+)
+
 triage_nodes = [
     note("About", [-220, -260], "## Support triage (human in the loop)\nForm → **classify with model `auto`** (the semantic router picks the tier) → **agent with MCP tools** "
          "(order lookup through the MCP gateway as `service-account-n8n`, read-only) → re-identify inside n8n → **a human approves** in an n8n form → sent.\n\n"
@@ -161,7 +169,7 @@ triage_nodes = [
             {"fieldLabel": "How can we help?", "fieldName": "How can we help?", "fieldType": "textarea", "requiredField": True},
         ]},
         "responseMode": "onReceived",
-        "options": {"path": "support", "buttonLabel": "Send to support", "appendAttribution": False,
+        "options": {"path": "support", "buttonLabel": "Send to support", "appendAttribution": False, "customCss": DARK_FORM_CSS,
                     "respondWithOptions": {"values": {"respondWith": "text", "formSubmittedText": "Thanks, your ticket is in. A person reviews every reply before it is sent."}}},
     }, webhookId="hub-support-form"),
     node("Ticket", "n8n-nodes-base.code", 2, [220, 0], {"jsCode": TICKET_CODE}),
