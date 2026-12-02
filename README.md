@@ -1,5 +1,7 @@
 # n8n automation hub on the AI platform: workflows that use the platform's doors, and become its tools
 
+> **Live environment: offline.** The cluster behind this project has been cleaned up; the narrated demo and the docs show it running, and [REBUILD.md](REBUILD.md) recreates it on your own domain.
+
 [![architecture](docs/architecture.png)](demo/demo.mp4)
 
 Third project of the AI-platform series, on the same GKE Autopilot cluster, Keycloak, Postgres and Cloudflare Tunnel
